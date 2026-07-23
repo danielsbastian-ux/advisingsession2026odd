@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Academic Advising Session Scheduler</title>
+<meta name="description" content="Book your advising session for next semester course enrollment.">
+
+<!-- Google Font -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<!-- QR Code library (client-side, no backend needed) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<!-- PDF generation library -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ============ AMBIENT BACKGROUND ============ -->
+<div class="bg-scene" aria-hidden="true">
+  <div class="blob blob-a"></div>
+  <div class="blob blob-b"></div>
+  <div class="blob blob-c"></div>
+  <div class="grain"></div>
+</div>
+
+<!-- ============ LOADING OVERLAY ============ -->
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="loader-compass" aria-hidden="true">
+    <div class="loader-needle"></div>
+  </div>
+  <p>Synchronizing with the advising calendar…</p>
+</div>
+
+<!-- ============ TOASTS ============ -->
+<div class="toast-stack" id="toastStack" aria-live="polite" aria-atomic="true"></div>
+
+<!-- ============ TOP BAR ============ -->
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 26 26" fill="none">
+          <circle cx="13" cy="13" r="11.5" stroke="currentColor" stroke-width="1.4"/>
+          <path d="M13 6.5L15.1 11.3L20 13L15.1 14.7L13 19.5L10.9 14.7L6 13L10.9 11.3L13 6.5Z" fill="currentColor"/>
+        </svg>
+      </span>
+      <div class="brand-text">
+        <strong>Advising Compass</strong>
+        <span>Academic Session Scheduler</span>
+      </div>
+    </div>
+    <button class="darkmode-toggle" id="darkModeToggle" aria-pressed="false" aria-label="Toggle dark mode">
+      <span class="dm-track"><span class="dm-thumb"></span></span>
+      <span class="dm-label">Dark mode</span>
+    </button>
+  </div>
+</header>
+
+<main class="page">
+
+  <!-- ============ HERO ============ -->
+  <section class="hero fade-in">
+    <p class="hero-eyebrow">Next-semester enrollment · Advising window open</p>
+    <h1>Book your advising session.</h1>
+    <p class="hero-sub">Pick a date, claim a slot, and walk in ready to plan next semester's courses. Sessions run 9:00 AM–4:00 PM (lunch break 12:00–1:00 PM excluded) — a two‑hour minimum between sessions keeps every conversation unhurried.</p>
+  </section>
+
+  <div class="layout">
+
+    <!-- ============ MAIN COLUMN ============ -->
+    <div class="main-col">
+
+      <!-- ===== BOOKING CARD ===== -->
+      <form class="card glass booking-card fade-in" id="bookingForm" novalidate>
+
+        <div class="card-head">
+          <h2>Session details</h2>
+          <div class="progress-pill" id="progressPill">
+            <svg viewBox="0 0 36 36" class="progress-ring" aria-hidden="true">
+              <path class="progress-ring-bg" d="M18 2.5a15.5 15.5 0 1 1 0 31 15.5 15.5 0 0 1 0-31" />
+              <path class="progress-ring-fill" id="progressRingFill" d="M18 2.5a15.5 15.5 0 1 1 0 31 15.5 15.5 0 0 1 0-31" />
+            </svg>
+            <span id="progressPercent">0%</span>
+            <span class="progress-word">completed</span>
+          </div>
+        </div>
+
+        <!-- Student info -->
+        <fieldset class="field-grid">
+          <legend class="section-label">Student information</legend>
+
+          <div class="field">
+            <label for="studentName">Student Name <span class="req">*</span></label>
+            <input type="text" id="studentName" name="studentName" autocomplete="name" required aria-required="true">
+            <span class="field-error" id="err-studentName"></span>
+          </div>
+
+          <div class="field">
+            <label for="studentId">Student ID (NIM) <span class="req">*</span></label>
+            <input type="text" id="studentId" name="studentId" required aria-required="true">
+            <span class="field-error" id="err-studentId"></span>
+          </div>
+
+          <div class="field">
+            <label for="semester">Semester <span class="req">*</span></label>
+            <select id="semester" name="semester" required aria-required="true">
+              <option value="" disabled selected>Select semester</option>
+              <option>Semester 1</option>
+              <option>Semester 2</option>
+              <option>Semester 3</option>
+              <option>Semester 4</option>
+              <option>Semester 5</option>
+              <option>Semester 6</option>
+              <option>Semester 7</option>
+              <option>Semester 8</option>
+            </select>
+            <span class="field-error" id="err-semester"></span>
+          </div>
+
+          <div class="field">
+            <label for="email">Email <span class="req">*</span></label>
+            <input type="email" id="email" name="email" autocomplete="email" required aria-required="true">
+            <span class="field-error" id="err-email"></span>
+          </div>
+
+          <div class="field">
+            <label for="phone">Phone Number <span class="req">*</span></label>
+            <input type="tel" id="phone" name="phone" autocomplete="tel" required aria-required="true" placeholder="08xxxxxxxxxx">
+            <span class="field-error" id="err-phone"></span>
+          </div>
+        </fieldset>
+
+        <!-- Calendar -->
+        <fieldset>
+          <legend class="section-label">Advising date</legend>
+          <div class="calendar-wrap">
+            <div class="calendar-nav">
+              <button type="button" class="cal-nav-btn" id="calPrev" aria-label="Previous month">‹</button>
+              <span id="calMonthLabel">—</span>
+              <button type="button" class="cal-nav-btn" id="calNext" aria-label="Next month">›</button>
+            </div>
+            <div class="calendar-grid" id="calendarGrid" role="grid" aria-label="Advising date calendar"></div>
+            <div class="calendar-legend">
+              <span><i class="dot dot-green"></i> Many slots</span>
+              <span><i class="dot dot-yellow"></i> Limited</span>
+              <span><i class="dot dot-red"></i> Fully booked</span>
+              <span><i class="dot dot-gray"></i> Unavailable</span>
+            </div>
+          </div>
+          <input type="hidden" id="selectedDate" name="selectedDate" required>
+          <span class="field-error" id="err-selectedDate"></span>
+        </fieldset>
+
+        <!-- Availability dashboard -->
+        <div class="stat-row" id="statRow" aria-live="polite">
+          <div class="stat-card">
+            <span class="stat-value" id="statAvailable">–</span>
+            <span class="stat-label">Available slots</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value" id="statBooked">–</span>
+            <span class="stat-label">Booked slots</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value" id="statBlocked">–</span>
+            <span class="stat-label">Blocked by 2‑hour rule</span>
+          </div>
+          <div class="stat-card stat-card-accent">
+            <span class="stat-value" id="statRemaining">–</span>
+            <span class="stat-label">Remaining capacity</span>
+          </div>
+        </div>
+
+        <!-- Time slots -->
+        <fieldset>
+          <legend class="section-label">Advising time</legend>
+          <p class="hint" id="timeHint">Select a date above to see available times.</p>
+          <div class="slots-grid" id="slotsGrid" role="radiogroup" aria-label="Advising time slots"></div>
+          <input type="hidden" id="selectedTime" name="selectedTime" required>
+          <span class="field-error" id="err-selectedTime"></span>
+        </fieldset>
+
+        <!-- Location -->
+        <div class="field">
+          <label for="location">Advising Location <span class="req">*</span></label>
+          <div class="autocomplete">
+            <input type="text" id="location" name="location" autocomplete="off" required aria-required="true" placeholder="Start typing or choose a suggestion…">
+            <ul class="autocomplete-list" id="locationList" role="listbox" hidden></ul>
+          </div>
+          <span class="field-error" id="err-location"></span>
+        </div>
+
+        <!-- Discussion topic -->
+        <div class="field">
+          <label for="topic">Additional Discussion Topic <span class="req">*</span></label>
+          <textarea id="topic" name="topic" rows="4" required aria-required="true" placeholder="e.g. Graduation planning, research proposal, internship, scholarship, academic difficulties, career advice, course substitution…"></textarea>
+          <div class="char-counter"><span id="charCount">0</span>/10 characters minimum</div>
+          <span class="field-error" id="err-topic"></span>
+        </div>
+
+        <!-- Info card -->
+        <div class="info-card">
+          <div class="info-icon" aria-hidden="true">ⓘ</div>
+          <div>
+            <strong>Important information</strong>
+            <p>The primary advising agenda will always include next semester course enrollment and an academic performance review. The discussion topic entered above is an additional consultation request.</p>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-primary btn-book" id="bookBtn">
+          <span>Book Advising Session</span>
+        </button>
+      </form>
+    </div>
+
+    <!-- ============ SIDE COLUMN ============ -->
+    <aside class="side-col">
+
+      <!-- Live summary -->
+      <div class="card glass summary-card fade-in" id="summaryCard">
+        <h3>Live booking summary</h3>
+        <dl class="summary-list">
+          <div><dt>Student</dt><dd id="sumName">—</dd></div>
+          <div><dt>Student ID</dt><dd id="sumId">—</dd></div>
+          <div><dt>Semester</dt><dd id="sumSemester">—</dd></div>
+          <div><dt>Date</dt><dd id="sumDate">—</dd></div>
+          <div><dt>Time</dt><dd id="sumTime">—</dd></div>
+          <div><dt>Location</dt><dd id="sumLocation">—</dd></div>
+          <div><dt>Topic</dt><dd id="sumTopic">—</dd></div>
+        </dl>
+      </div>
+
+      <!-- Booked schedule panel -->
+      <div class="card glass schedule-card fade-in">
+        <h3>Today's booked schedule</h3>
+        <div class="schedule-list" id="scheduleList">
+          <div class="skeleton-line"></div>
+          <div class="skeleton-line"></div>
+          <div class="skeleton-line short"></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<!-- ============ CONFIRMATION MODAL ============ -->
+<div class="modal-backdrop" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" hidden>
+  <div class="modal glass">
+    <h3 id="modalTitle">Confirm your booking</h3>
+    <dl class="summary-list">
+      <div><dt>Student</dt><dd id="modalName">—</dd></div>
+      <div><dt>Date</dt><dd id="modalDate">—</dd></div>
+      <div><dt>Time</dt><dd id="modalTime">—</dd></div>
+      <div><dt>Location</dt><dd id="modalLocation">—</dd></div>
+      <div><dt>Topic</dt><dd id="modalTopic">—</dd></div>
+    </dl>
+    <div class="modal-actions">
+      <button type="button" class="btn-ghost" id="modalCancel">Cancel</button>
+      <button type="button" class="btn-primary" id="modalConfirm">Confirm Booking</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ SUCCESS SCREEN ============ -->
+<div class="modal-backdrop" id="successModal" role="dialog" aria-modal="true" aria-labelledby="successTitle" hidden>
+  <div class="modal glass success-modal">
+    <div class="success-check" aria-hidden="true">
+      <svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24" fill="none"/><path fill="none" d="M14 27l7 7 17-17"/></svg>
+    </div>
+    <h3 id="successTitle">Your advising session has been booked.</h3>
+    <p class="success-sub">A confirmation has been recorded. See you there!</p>
+    <div id="qrcode" class="qr-box" aria-label="Booking QR code"></div>
+    <p class="form-link-row" id="formLinkRow" hidden>
+      <a class="btn-ghost" id="formLinkAnchor" href="#" target="_blank" rel="noopener">View your filed advising form</a>
+    </p>
+    <p class="form-link-pending" id="formLinkPending">Filing your advising form…</p>
+    <div class="modal-actions modal-actions-triple">
+      <button type="button" class="btn-ghost" id="printBtn">Print</button>
+      <button type="button" class="btn-ghost" id="pdfBtn">Download PDF</button>
+      <button type="button" class="btn-primary" id="successDone">Done</button>
+    </div>
+  </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
